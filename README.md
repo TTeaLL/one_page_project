@@ -21,7 +21,7 @@ start index.html # Windows
 ```bash
 python3 -m http.server 8000
 # затем открыть http://localhost:8000 в браузере
-
+```
 Как работает приложение
 Приложение — SPA на чистом JavaScript. Всё состояние хранится в одном
 объекте state, а экран переключается переменной state.screen.
