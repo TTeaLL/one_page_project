@@ -1,0 +1,49 @@
+# === Операционные системы ===
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# === Редакторы и IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# === Node / сборка (на случай, если позже добавим тулинг) ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+.cache/
+.parcel-cache/
+
+# === Python (на случай локального сервера / скриптов) ===
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# === Локальные файлы и секреты ===
+.env
+.env.*
+!.env.example
+*.local
+
+# === Логи и временные файлы ===
+*.log
+*.tmp
+*.bak

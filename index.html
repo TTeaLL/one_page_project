@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Фабрика опросников</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fa; color: #222; }
+  header { background: #4a6cf7; color: white; padding: 16px 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  nav button { background: transparent; border: 1px solid white; color: white; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  nav button:hover { background: rgba(255,255,255,.15); }
+  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .card { background: white; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 16px; }
+  .topic-title { font-size: 13px; text-transform: uppercase; color: #666; margin: 24px 0 8px; letter-spacing: .5px; }
+  .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .quiz-card { background: white; border-radius: 10px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); transition: .15s; border: 2px solid transparent; }
+  .quiz-card:hover { border-color: #4a6cf7; transform: translateY(-2px); }
+  .quiz-card h3 { margin: 0 0 6px; font-size: 16px; cursor: pointer; }
+  .quiz-card h3:hover { color: #4a6cf7; }
+  .quiz-card p { margin: 0 0 8px; font-size: 13px; color: #666; }
+  .quiz-card .actions { display: flex; gap: 8px; font-size: 12px; }
+  .quiz-card .actions a { color: #4a6cf7; cursor: pointer; text-decoration: none; }
+  .quiz-card .actions a:hover { text-decoration: underline; }
+  .quiz-card .actions a.danger { color: #e03131; }
+  .btn { background: #4a6cf7; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .btn:hover { background: #3b5bdb; }
+  .btn:disabled { background: #adb5bd; cursor: not-allowed; }
+  .btn-secondary { background: #e9ecef; color: #333; }
+  .btn-secondary:hover { background: #dee2e6; }
+  .btn-danger { background: #e03131; }
+  .btn-danger:hover { background: #c92a2a; }
+  .btn-block { width: 100%; }
+  .question-text { font-size: 18px; margin: 8px 0 16px; font-weight: 600; }
+  .option { display: block; padding: 12px 16px; border: 2px solid #e9ecef; border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: .15s; }
+  .option:hover { border-color: #4a6cf7; }
+  .option input { margin-right: 10px; }
+  .option.selected { border-color: #4a6cf7; background: #eef2ff; }
+  .progress { height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .progress > div { height: 100%; background: #4a6cf7; transition: width .2s; }
+  .result { text-align: center; padding: 32px 16px; }
+  .result h2 { font-size: 40px; margin: 0 0 8px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+  .field input { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; font-family: inherit; }
+  .q-builder { border: 1px solid #e9ecef; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #fafbfc; }
+  .q-option { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .q-option input[type="text"] { flex: 1; padding: 6px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+  .q-option input[type="radio"] { margin: 0; }
+  .q-option .remove-opt { background: #e03131; color: white; border: none; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-weight: bold; }
+  .empty { text-align: center; color: #888; padding: 40px; }
+  .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; }
+  .header-row h2 { margin: 0; font-size: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Фабрика опросников</h1>
+  <nav>
+    <button onclick="showCatalog()">Каталог</button>
+    <button onclick="showCreate()">+ Создать викторину</button>
+  </nav>
+</header>
+<main id="app"></main>
+<script>
+// ===== Предзаполненные викторины =====
+const STORAGE_KEY = 'quiz_factory_quizzes_v1';
+const DEFAULT_QUIZZES = [
+  { id: 'q1', title: 'Основы истории России', topic: 'История', description: 'Ключевые события',
+    questions: [
+      { text: 'В каком году произошло Крещение Руси?', options: ['988', '1054', '1147', '1240'], correct: 0 },
+      { text: 'Кто был первым царём всея Руси?', options: ['Иван III', 'Иван IV Грозный', 'Пётр I', 'Борис Годунов'], correct: 1 },
+      { text: 'В каком году отменили крепостное право?', options: ['1825', '1861', '1905', '1917'], correct: 1 }
+    ] },
+  { id: 'q2', title: 'Наука вокруг нас', topic: 'Наука', description: 'Физика, химия, биология',
+    questions: [
+      { text: 'Какой газ преобладает в атмосфере Земли?', options: ['Кислород', 'Углекислый газ', 'Азот', 'Аргон'], correct: 2 },
+      { text: 'Сколько хромосом у человека?', options: ['23', '46', '48', '92'], correct: 1 },
+      { text: 'Какой элемент обозначается Au?', options: ['Серебро', 'Золото', 'Алюминий', 'Аргон'], correct: 1 }
+    ] },
+  { id: 'q3', title: 'Мировое кино', topic: 'Кино', description: 'Классика и современность',
+    questions: [
+      { text: 'Кто снял фильм «Криминальное чтиво»?', options: ['Скорсезе', 'Тарантино', 'Кубрик', 'Нолан'], correct: 1 },
+      { text: 'Когда вышел первый фильм о Гарри Поттере?', options: ['1999', '2001', '2003', '2005'], correct: 1 }
+    ] },
+  { id: 'q4', title: 'Спорт: футбол', topic: 'Спорт', description: 'Для болельщиков',
+    questions: [
+      { text: 'Сколько игроков одной команды на поле?', options: ['10', '11', '12', '9'], correct: 1 },
+      { text: 'Какая страна выиграла ЧМ-2018?', options: ['Германия', 'Бразилия', 'Франция', 'Аргентина'], correct: 2 }
+    ] }
+];
+
+// ===== Хранилище =====
+function loadQuizzes() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { saveQuizzes(DEFAULT_QUIZZES); return structuredClone(DEFAULT_QUIZZES); }
+    return JSON.parse(raw);
+  } catch { return structuredClone(DEFAULT_QUIZZES); }
+}
+function saveQuizzes(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+// ===== Состояние =====
+const state = { screen: 'catalog', quizzes: loadQuizzes(), current: null, qIndex: 0, answers: [], draft: null };
+const app = document.getElementById('app');
+
+// ===== Навигация =====
+function showCatalog() { state.screen = 'catalog'; state.quizzes = loadQuizzes(); render(); }
+function showCreate(editing = null) {
+  state.screen = 'create';
+  state.draft = editing
+    ? JSON.parse(JSON.stringify(editing))
+    : { id: 'new', title: '', topic: '', description: '',
+        questions: [{ text: '', options: ['', '', '', ''], correct: 0 }] };
+  render();
+}
+function startQuiz(id) {
+  const quiz = state.quizzes.find(q => q.id === id);
+  if (!quiz) return;
+  state.screen = 'play'; state.current = quiz; state.qIndex = 0;
+  state.answers = new Array(quiz.questions.length).fill(null);
+  render();
+}
+function deleteQuiz(id, ev) {
+  ev.stopPropagation();
+  if (!confirm('Удалить викторину?')) return;
+  const list = loadQuizzes().filter(q => q.id !== id);
+  saveQuizzes(list);
+  showCatalog();
+}
+function editQuiz(id, ev) {
+  ev.stopPropagation();
+  const quiz = loadQuizzes().find(q => q.id === id);
+  if (quiz) showCreate(quiz);
+}
+
+// ===== Рендер =====
+function render() {
+  ({ catalog: renderCatalog, play: renderPlay, result: renderResult, create: renderCreate })[state.screen]?.();
+}
+
+function renderCatalog() {
+  const quizzes = state.quizzes;
+  const byTopic = {};
+  quizzes.forEach(q => { (byTopic[q.topic] ||= []).push(q); });
+
+  let html = `<div class="header-row"><h2>Каталог викторин</h2></div>`;
+  if (!quizzes.length) {
+    html += `<div class="empty">Пока нет викторин. Создайте первую!</div>`;
+  } else {
+    for (const topic of Object.keys(byTopic).sort()) {
+      html += `<div class="topic-title">${escapeHtml(topic)}</div><div class="quiz-grid">`;
+      for (const q of byTopic[topic]) {
+        html += `<div class="quiz-card">
+          <h3 onclick="startQuiz('${q.id}')">${escapeHtml(q.title)}</h3>
+          <p>${escapeHtml(q.description || '')} · ${q.questions.length} вопр.</p>
+          <div class="actions">
+            <a onclick="startQuiz('${q.id}')">Пройти</a>
+            <a onclick="editQuiz('${q.id}', event)">Редактировать</a>
+            <a class="danger" onclick="deleteQuiz('${q.id}', event)">Удалить</a>
+          </div>
+        </div>`;
+      }
+      html += `</div>`;
+    }
+  }
+  app.innerHTML = html;
+}
+
+function renderPlay() {
+  const { current, qIndex, answers } = state;
+  const q = current.questions[qIndex];
+  const total = current.questions.length;
+  const pct = (qIndex / total) * 100;
+
+  let html = `<div class="card">
+    <div class="header-row">
+      <h2>${escapeHtml(current.title)}</h2>
+      <button class="btn btn-secondary" onclick="showCatalog()">Выйти</button>
+    </div>
+    <div class="progress"><div style="width:${pct}%"></div></div>
+    <div class="question-text">Вопрос ${qIndex + 1} из ${total}: ${escapeHtml(q.text)}</div>`;
+  q.options.forEach((opt, i) => {
+    html += `<label class="option ${answers[qIndex] === i ? 'selected' : ''}">
+      <input type="radio" name="qopt" ${answers[qIndex] === i ? 'checked' : ''} onchange="pickAnswer(${i})">
+      ${escapeHtml(opt)}
+    </label>`;
+  });
+  html += `<div style="display:flex;justify-content:space-between;margin-top:16px;">
+    <button class="btn btn-secondary" onclick="prevQuestion()" ${qIndex === 0 ? 'disabled' : ''}>← Назад</button>`;
+  if (qIndex < total - 1) {
+    html += `<button class="btn" onclick="nextQuestion()" ${answers[qIndex] === null ? 'disabled' : ''}>Далее →</button>`;
+  } else {
+    html += `<button class="btn" onclick="finishQuiz()" ${answers[qIndex] === null ? 'disabled' : ''}>Завершить</button>`;
+  }
+  html += `</div></div>`;
+  app.innerHTML = html;
+}
+
+function pickAnswer(i) { state.answers[state.qIndex] = i; renderPlay(); }
+function nextQuestion() { if (state.answers[state.qIndex] === null) return; state.qIndex++; render(); }
+function prevQuestion() { if (state.qIndex > 0) { state.qIndex--; render(); } }
+function finishQuiz() {
+  if (state.answers.some(a => a === null)) return alert('Ответьте на все вопросы');
+  state.screen = 'result'; render();
+}
+
+function renderResult() {
+  const { current, answers } = state;
+  let correct = 0;
+  current.questions.forEach((q, i) => { if (answers[i] === q.correct) correct++; });
+  const total = current.questions.length;
+  const pct = Math.round(correct / total * 100);
+  const msg = pct === 100 ? 'Идеально! 🏆' : pct >= 70 ? 'Отличный результат! 🎉' : pct >= 40 ? 'Неплохо 👍' : 'Попробуйте ещё раз 💪';
+
+  app.innerHTML = `<div class="card result">
+    <h2>${correct} / ${total}</h2>
+    <p style="font-size:18px;color:#555;">${msg} (${pct}%)</p>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;">
+      <button class="btn" onclick="startQuiz('${current.id}')">Пройти снова</button>
+      <button class="btn btn-secondary" onclick="showCatalog()">К каталогу</button>
+    </div>
+  </div>`;
+}
+
+function renderCreate() {
+  const draft = state.draft;
+  let html = `<div class="card">
+    <div class="header-row">
+      <h2>${draft.id === 'new' ? 'Создать' : 'Редактировать'} викторину</h2>
+      <button class="btn btn-secondary" onclick="showCatalog()">Отмена</button>
+    </div>
+    <div class="field"><label>Название</label>
+      <input value="${escapeAttr(draft.title)}" oninput="state.draft.title=this.value" placeholder="Например: История XX века"></div>
+    <div class="field"><label>Тема</label>
+      <input value="${escapeAttr(draft.topic)}" oninput="state.draft.topic=this.value" placeholder="История / Наука / Кино / ..."></div>
+    <div class="field"><label>Описание</label>
+      <input value="${escapeAttr(draft.description)}" oninput="state.draft.description=this.value" placeholder="Коротко о чём викторина"></div>
+    <div id="questions-list">`;
+  draft.questions.forEach((q, qi) => { html += renderQuestionBuilder(q, qi); });
+  html += `</div>
+    <button class="btn btn-secondary btn-block" onclick="addQuestion()">+ Добавить вопрос</button>
+    <button class="btn btn-block" style="margin-top:12px;" onclick="saveQuizForm()">Сохранить викторину</button>
+  </div>`;
+  app.innerHTML = html;
+}
+
+function renderQuestionBuilder(q, qi) {
+  let html = `<div class="q-builder">
+    <div class="field"><label>Вопрос ${qi + 1}</label>
+      <input value="${escapeAttr(q.text)}" oninput="state.draft.questions[${qi}].text=this.value" placeholder="Текст вопроса"></div>
+    <div class="options-list">`;
+  q.options.forEach((opt, oi) => {
+    html += `<div class="q-option">
+      <input type="radio" name="correct-${qi}" ${q.correct === oi ? 'checked' : ''} onchange="state.draft.questions[${qi}].correct=${oi}">
+      <input type="text" value="${escapeAttr(opt)}" placeholder="Вариант ${oi + 1}" oninput="state.draft.questions[${qi}].options[${oi}]=this.value">
+      ${q.options.length > 2 ? `<button class="remove-opt" onclick="removeOption(${qi},${oi})">×</button>` : ''}
+    </div>`;
+  });
+  html += `</div>
+    <button class="btn btn-secondary" style="margin-top:8px;font-size:12px;padding:6px 10px;" onclick="addOption(${qi})">+ Вариант</button>`;
+  if (state.draft.questions.length > 1) {
+    html += `<button class="btn btn-danger" style="margin-left:8px;font-size:12px;padding:6px 10px;" onclick="removeQuestion(${qi})">Удалить вопрос</button>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function addQuestion() { state.draft.questions.push({ text: '', options: ['', '', '', ''], correct: 0 }); renderCreate(); }
+function removeQuestion(qi) { state.draft.questions.splice(qi, 1); renderCreate(); }
+function addOption(qi) { if (state.draft.questions[qi].options.length >= 6) return; state.draft.questions[qi].options.push(''); renderCreate(); }
+function removeOption(qi, oi) {
+  const q = state.draft.questions[qi];
+  q.options.splice(oi, 1);
+  if (q.correct >= q.options.length) q.correct = 0;
+  renderCreate();
+}
+
+function saveQuizForm() {
+  const d = state.draft;
+  if (!d.title.trim()) return alert('Введите название');
+  if (!d.topic.trim()) return alert('Введите тему');
+  if (!d.questions.length) return alert('Добавьте хотя бы один вопрос');
+  for (let i = 0; i < d.questions.length; i++) {
+    const q = d.questions[i];
+    if (!q.text.trim()) return alert(`Вопрос ${i + 1}: введите текст`);
+    if (q.options.some(o => !o.trim())) return alert(`Вопрос ${i + 1}: заполните все варианты`);
+    if (q.options.length < 2) return alert(`Вопрос ${i + 1}: минимум 2 варианта`);
+  }
+  const quizzes = loadQuizzes();
+  const clean = {
+    id: d.id === 'new' ? 'q' + Date.now() : d.id,
+    title: d.title.trim(), topic: d.topic.trim(), description: d.description.trim(),
+    questions: d.questions.map(q => ({
+      text: q.text.trim(),
+      options: q.options.map(o => o.trim()),
+      correct: q.correct
+    }))
+  };
+  if (d.id === 'new') quizzes.push(clean);
+  else {
+    const idx = quizzes.findIndex(q => q.id === d.id);
+    if (idx >= 0) quizzes[idx] = clean;
+  }
+  saveQuizzes(quizzes);
+  showCatalog();
+}
+
+// ===== Утилиты =====
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// ===== Старт =====
+render();
+</script>
+</body>
+</html>
